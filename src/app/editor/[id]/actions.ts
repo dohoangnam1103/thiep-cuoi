@@ -8,7 +8,7 @@ import { verifyAccountSession, ownInvitation } from "@/lib/dal";
 import { isGoogleMapsUrl } from "@/lib/google-maps";
 import { expandGoogleMapsShortUrl } from "@/lib/google-maps-server";
 import { publicationIssue, validateInvitationSlug } from "@/lib/invitation-editor-rules";
-import { prepareInvitationDraft, writeInvitationDraft } from "@/lib/invitation-editor-store";
+import { prepareInvitationDraft, writeCustomerInvitationDraft } from "@/lib/invitation-editor-store";
 import { type EditorState, type SlugCheckResult } from "./content-schema";
 import { slugFromFormFields, uniqueSlugFromFormFields } from "./slug";
 
@@ -50,7 +50,8 @@ export async function saveDraft(id: string, _prev: EditorState, formData: FormDa
     return { errorCode: prepared.errorCode };
   }
 
-  await prisma.$transaction((db) => writeInvitationDraft(db, id, prepared.data));
+  const saved = await prisma.$transaction((db) => writeCustomerInvitationDraft(db, id, prepared.data));
+  if (!saved) return { errorCode: "templateUnavailable" };
   scheduleInvitationOgImage(id);
   revalidatePath(`/editor/${id}`);
   return { ok: true, persisted: true };
@@ -68,7 +69,8 @@ export async function autosaveDraft(id: string, formData: FormData): Promise<boo
   const prepared = await prepareInvitationDraft(formData);
   if ("errorCode" in prepared) return false;
 
-  await prisma.$transaction((db) => writeInvitationDraft(db, id, prepared.data));
+  const saved = await prisma.$transaction((db) => writeCustomerInvitationDraft(db, id, prepared.data));
+  if (!saved) return false;
   scheduleInvitationOgImage(id);
   return true;
 }
@@ -102,7 +104,8 @@ export async function publish(id: string, _prev: EditorState, formData: FormData
     return { errorCode: prepared.errorCode };
   }
 
-  await prisma.$transaction((db) => writeInvitationDraft(db, id, prepared.data));
+  const saved = await prisma.$transaction((db) => writeCustomerInvitationDraft(db, id, prepared.data));
+  if (!saved) return { errorCode: "templateUnavailable" };
   scheduleInvitationOgImage(id);
   // Draft đã ghi nội dung mới nhất; giữ Server Component đồng bộ kể cả khi
   // các điều kiện xuất bản bên dưới chưa đạt.

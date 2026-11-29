@@ -3,6 +3,7 @@ import { getInvitationActivation } from "@/lib/invitation-entitlement";
 import { prisma } from "@/lib/prisma";
 import { getTemplateLabels, labelFromMap } from "@/lib/template-labels";
 import { getTemplateMobileThumbnailOverrides } from "@/lib/template-mobile-thumbnails";
+import { getSelectableTemplates } from "@/lib/template-visibility";
 import { bodyClass, ctaSecondaryClass, dashboardTitleClass } from "@/lib/typography";
 import { logout } from "../(auth)/actions";
 import { NewInvitationButton } from "./NewInvitationButton";
@@ -14,7 +15,7 @@ export default async function DashboardPage() {
   // trong một danh sách mà bấm vào thiệp nào cũng bị đẩy ra.
   const { userId } = await verifyAccountSession("/dashboard", "create");
 
-  const [invitations, templateLabels, mobileThumbnailOverrides] = await Promise.all([
+  const [invitations, templateLabels, mobileThumbnailOverrides, selectableTemplates] = await Promise.all([
     prisma.invitation.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
@@ -25,6 +26,7 @@ export default async function DashboardPage() {
     }),
     getTemplateLabels(),
     getTemplateMobileThumbnailOverrides(),
+    getSelectableTemplates(),
   ]);
   return (
     <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
@@ -32,6 +34,7 @@ export default async function DashboardPage() {
         <h1 className={`${dashboardTitleClass} text-foreground`}>Thiệp của tôi</h1>
         <div className="flex flex-wrap items-center gap-2">
           <NewInvitationButton
+            selectableTemplateIds={selectableTemplates.map(({ slug }) => slug)}
             templateLabels={templateLabels}
             mobileThumbnailOverrides={mobileThumbnailOverrides}
           />

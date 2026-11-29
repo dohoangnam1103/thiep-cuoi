@@ -3,7 +3,7 @@
 import { ArrowDown, ArrowUp, Check, ChevronDown, Plus, Trash2, Upload } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { completedTemplates } from "@/data/chungdoi";
+import type { ChungDoiTemplate } from "@/data/chungdoi";
 import { BRIDE_BIRTH_ORDER_OPTIONS, FONT_OPTIONS, GROOM_BIRTH_ORDER_OPTIONS, type SelectOption } from "@/data/editor-options";
 import { heroImageCount, templateSupportsZodiac } from "@/data/editor-template-capabilities";
 import { EDITOR2_FIELD_GROUPS, editor2UploadedPhoto, editor2UploadedPhotos, withEditor2FullName, type Editor2Draft, type Editor2Fields, type Editor2Samples, type Editor2Section } from "@/lib/editor2-draft";
@@ -19,8 +19,9 @@ import { Editor2VenueFields } from "./venue-fields";
 
 type Change = (update: (previous: Editor2Draft) => Editor2Draft) => void;
 
-export function Editor2SectionFields({ invitationId, section, draft, onChange, labels, samples, onUploading }: {
+export function Editor2SectionFields({ invitationId, section, draft, onChange, labels, selectableTemplates, samples, onUploading }: {
   invitationId: string; section: Editor2Section; draft: Editor2Draft; onChange: Change; labels: Record<string, string>;
+  selectableTemplates: readonly Pick<ChungDoiTemplate, "slug" | "name">[];
   samples?: Editor2Samples; onUploading: (uploading: boolean) => void;
 }) {
   const t = useTranslations("editor2");
@@ -175,7 +176,10 @@ export function Editor2SectionFields({ invitationId, section, draft, onChange, l
   </div>;
   return <div className="e2-dialog-fields">
     <label className="e2-field"><span>{t("chooseTemplate")}</span><select aria-label={t("chooseTemplate")} value={draft.fields.templateId} onChange={event => setField("templateId", event.target.value)}>
-      {completedTemplates.map(template => <option key={template.slug} value={template.slug}>{labels[template.slug] ?? template.name}</option>)}
+      {!selectableTemplates.some(({ slug }) => slug === draft.fields.templateId) && (
+        <option value={draft.fields.templateId} disabled>{labels[draft.fields.templateId] ?? draft.fields.templateId}</option>
+      )}
+      {selectableTemplates.map(template => <option key={template.slug} value={template.slug}>{labels[template.slug] ?? template.name}</option>)}
     </select></label>
     {field("primaryColor")}
     <label className="e2-field"><span>{t("fields.fontFamily")}</span><select aria-label={t("fields.fontFamily")} value={draft.fields.fontFamily} onChange={event => setField("fontFamily", event.target.value)}>

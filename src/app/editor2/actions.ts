@@ -5,7 +5,6 @@ import { editor2DefaultFields } from "@/lib/editor2-defaults";
 import { editor2StarterSections } from "@/lib/editor2-starter";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { completedTemplates } from "@/data/chungdoi";
 import { ownInvitation } from "@/lib/dal";
 import { getAccountSessionUserId } from "@/lib/auth/anonymous-account";
 import { loginReasonHref } from "@/lib/auth-redirects";
@@ -13,7 +12,7 @@ import { createSession, getSession } from "@/lib/session";
 import { publish } from "@/app/editor/[id]/actions";
 import { getDemoFontFamily } from "@/lib/demo-font-default";
 import { DEFAULT_INVITATION_MUSIC, DEFAULT_INVITATION_MUSIC_ARTIST, DEFAULT_INVITATION_MUSIC_TITLE } from "@/lib/invitation-music";
-import { prepareInvitationDraft, writeInvitationDraft } from "@/lib/invitation-editor-store";
+import { prepareInvitationDraft, writeCustomerInvitationDraft } from "@/lib/invitation-editor-store";
 import { prisma } from "@/lib/prisma";
 import { scheduleInvitationOgImage } from "@/lib/prepare-invitation-og";
 import { shortNameFromFullName } from "@/lib/short-name";
@@ -22,18 +21,20 @@ import { expandGoogleMapsShortUrl } from "@/lib/google-maps-server";
 import { zodiacTemplatePrimaryColor } from "@/lib/zodiac";
 import { contentSchema, type EditorState } from "@/app/editor/[id]/content-schema";
 import { editor2PublicationIssue } from "@/lib/editor2-publication";
+import { canSelectTemplate, isReleasedTemplate } from "@/lib/template-visibility";
 
 const creationSchema = z.object({
   brideFullName: z.string().trim().min(1).max(120),
   groomFullName: z.string().trim().min(1).max(120),
   date: z.iso.date(),
-  templateId: z.string().refine(value => completedTemplates.some(template => template.slug === value)),
+  templateId: z.string().min(1),
 });
 
 export async function createVisualInvitation(_previous: EditorState, formData: FormData): Promise<EditorState> {
   const parsed = creationSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { errorCode: "invalidData" };
   const { templateId, ...names } = parsed.data;
+  if (!isReleasedTemplate(templateId)) return { errorCode: "templateUnavailable" };
   const sample = await getTranslations("editor2.samples");
   const defaults = editor2DefaultFields(key => sample(key));
   const t = await getTranslations("editor2");
@@ -50,6 +51,7 @@ export async function createVisualInvitation(_previous: EditorState, formData: F
   // Only a successful creation mints a guest session. GET /editor2 creates no
   // database rows. A real or guest session is reused for subsequent drafts.
   const invitation = await prisma.$transaction(async db => {
+    if (!await canSelectTemplate(db, templateId)) return null;
     const userId = existingUser?.id ?? (await db.user.create({ data: {} })).id;
     return db.invitation.create({ data: {
       userId, templateId, status: "draft", content: { create: {
@@ -70,6 +72,7 @@ export async function createVisualInvitation(_previous: EditorState, formData: F
       schedule: { create: starter.schedule.map((item, sortOrder) => ({ ...item, sortOrder })) },
     } });
   });
+  if (!invitation) return { errorCode: "templateUnavailable" };
   if (!existingUser) await createSession(invitation.userId);
   redirect(`/editor2/${invitation.id}`);
 }
@@ -79,7 +82,8 @@ export async function saveVisualInvitation(id: string, formData: FormData): Prom
   if (!session || !await ownInvitation(id, session.userId)) return { errorCode: "invitationNotFound" };
   const prepared = await prepareInvitationDraft(formData);
   if ("errorCode" in prepared) return prepared;
-  await prisma.$transaction(db => writeInvitationDraft(db, id, prepared.data));
+  const saved = await prisma.$transaction(db => writeCustomerInvitationDraft(db, id, prepared.data));
+  if (!saved) return { errorCode: "templateUnavailable" };
   scheduleInvitationOgImage(id);
   return { ok: true, persisted: true };
 }

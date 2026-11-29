@@ -151,6 +151,7 @@ type CommonEditorFormProps = {
   templateLabels?: Record<string, string>;
   /** Optional admin-selected thumbnail used in template pickers on mobile. */
   mobileThumbnailOverrides?: Record<string, string>;
+  selectableTemplateIds?: readonly string[];
 };
 
 export type EditorFormProps = CommonEditorFormProps & (
@@ -970,11 +971,13 @@ function TemplatePicker({
   onChange,
   labels,
   mobileThumbnailOverrides,
+  selectableTemplateIds,
 }: {
   value: string;
   onChange: (value: string) => void;
   labels?: Record<string, string>;
   mobileThumbnailOverrides?: Record<string, string>;
+  selectableTemplateIds?: readonly string[];
 }) {
   const label = (slug: string) => labels?.[slug] ?? templateLabel(slug);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -993,7 +996,9 @@ function TemplatePicker({
       <span className={labelClass}>Mẫu thiệp</span>
       <input ref={inputRef} type="hidden" name="templateId" value={value} />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="editor-template-picker">
-        {completedTemplates.map((template) => {
+        {completedTemplates.filter(({ slug }) =>
+          !selectableTemplateIds || slug === value || selectableTemplateIds.includes(slug),
+        ).map((template) => {
           const active = value === template.slug;
           const mobileThumbnailUrl = mobileThumbnailOverrides?.[template.slug];
           return (
@@ -1776,6 +1781,7 @@ function EditorFormBody({
   initialTrack,
   templateLabels,
   mobileThumbnailOverrides,
+  selectableTemplateIds,
   ownerMode,
   supportMode,
   showSlugSection,
@@ -2659,6 +2665,7 @@ function EditorFormBody({
             onChange={onTemplateChange}
             labels={templateLabels}
             mobileThumbnailOverrides={mobileThumbnailOverrides}
+            selectableTemplateIds={selectableTemplateIds}
           />
         </Accordion>
 

@@ -11,6 +11,7 @@ import {
 } from "@/app/editor/[id]/content-schema";
 import { isGoogleMapsShortUrl } from "@/lib/google-maps";
 import { expandGoogleMapsShortUrl } from "@/lib/google-maps-server";
+import { canSelectTemplate } from "@/lib/template-visibility";
 
 export type PreparedInvitationDraft = {
   persistedData: z.infer<typeof contentSchema>;
@@ -50,6 +51,22 @@ export async function prepareInvitationDraft(
   return {
     data: { persistedData, templateId, contentData, ceremonies, schedule, gallery },
   };
+}
+
+export async function writeCustomerInvitationDraft(
+  db: Prisma.TransactionClient,
+  invitationId: string,
+  draft: PreparedInvitationDraft,
+): Promise<boolean> {
+  const invitation = await db.invitation.findUniqueOrThrow({
+    where: { id: invitationId },
+    select: { templateId: true },
+  });
+  if (invitation.templateId !== draft.templateId && !await canSelectTemplate(db, draft.templateId)) {
+    return false;
+  }
+  await writeInvitationDraft(db, invitationId, draft);
+  return true;
 }
 
 export async function writeInvitationDraft(

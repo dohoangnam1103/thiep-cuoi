@@ -6,6 +6,7 @@ import { getAccountSessionUserId } from "@/lib/auth/anonymous-account";
 import { editor2SampleAlbumPhotos, editor2SampleHeroPhotos, editor2Seed } from "@/lib/editor2-draft";
 import { prisma } from "@/lib/prisma";
 import { getTemplateLabels } from "@/lib/template-labels";
+import { getSelectableTemplates } from "@/lib/template-visibility";
 import { toDemoContent } from "@/lib/to-demo-content";
 import { isInvitationActivated } from "@/lib/invitation-entitlement";
 import { chungdoiDemoContent } from "@/data/chungdoi-demo-content";
@@ -16,11 +17,11 @@ export default async function Editor2Page({ params, searchParams }: {
   const { id } = await params;
   const session = await getSession();
   if (!session || !await ownInvitation(id, session.userId)) notFound();
-  const [invitation, labels, accountUserId, query] = await Promise.all([
+  const [invitation, labels, accountUserId, query, selectableTemplates] = await Promise.all([
     prisma.invitation.findUnique({ where: { id }, include: {
       content: true, ceremonies: true, schedule: true, gallery: true,
     } }),
-    getTemplateLabels(), getAccountSessionUserId(), searchParams,
+    getTemplateLabels(), getAccountSessionUserId(), searchParams, getSelectableTemplates(),
   ]);
   if (!invitation) notFound();
   const base = toDemoContent({ ...invitation, wishes: [] });
@@ -31,5 +32,6 @@ export default async function Editor2Page({ params, searchParams }: {
   }]));
   return <Editor2Workspace id={id} initial={editor2Seed(invitation.templateId, invitation.content, base)}
     labels={labels} currentSlug={invitation.slug} status={invitation.status} base={base} samples={samples} hideBranding={hideBranding}
+    selectableTemplateIds={selectableTemplates.map(({ slug }) => slug)}
     isAccount={Boolean(accountUserId)} resumePublication={Boolean(accountUserId) && query.publish === "1"} />;
 }

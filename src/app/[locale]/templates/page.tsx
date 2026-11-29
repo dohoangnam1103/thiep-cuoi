@@ -6,7 +6,6 @@ import { RouteMessages } from "@/components/route-messages";
 import { TemplateMobileThumbnailOverridesProvider } from "@/components/template-mobile-thumbnail-overrides";
 import { TemplateNameOverridesProvider } from "@/components/template-name-overrides";
 import { TemplateRouteOverridesProvider } from "@/components/template-route-overrides";
-import { completedTemplates } from "@/data/chungdoi";
 import type { Locale } from "@/i18n/routing";
 import { listingMessageNamespaces } from "@/i18n/message-scopes";
 import { pageSeo, staticAlternates } from "@/lib/seo";
@@ -19,7 +18,7 @@ import { getPublicTemplateMobileThumbnailOverrides } from "@/lib/template-mobile
 import { getPublicTemplateRouteOverrides } from "@/lib/template-route-aliases";
 import {
   getPublicTemplateVisibilityOverrides,
-  isTemplateVisible,
+  selectableTemplates,
 } from "@/lib/template-visibility";
 
 export async function generateMetadata({
@@ -47,8 +46,10 @@ export const dynamic = "force-dynamic";
 
 export default async function TemplatesPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: Locale }>;
+  searchParams: Promise<{ templateUnavailable?: string }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -58,23 +59,31 @@ export default async function TemplatesPage({
     displayOrder,
     visibilityOverrides,
     templateRouteOverrides,
+    { templateUnavailable },
   ] = await Promise.all([
     getPublicTemplateNameOverrides(),
     getPublicTemplateMobileThumbnailOverrides(),
     getPublicTemplateDisplayOrder(),
     getPublicTemplateVisibilityOverrides(),
     getPublicTemplateRouteOverrides(),
+    searchParams,
   ]);
   const orderedTemplates = sortByTemplateDisplayOrder(
-    completedTemplates.filter((template) =>
-      isTemplateVisible(visibilityOverrides, template.slug),
-    ),
+    selectableTemplates(visibilityOverrides),
     displayOrder,
     (template) => template.slug,
   );
+  const errorT = templateUnavailable === "1"
+    ? await getTranslations({ locale, namespace: "editor.errors" })
+    : null;
 
   return (
     <RouteMessages namespaces={listingMessageNamespaces}>
+      {errorT ? (
+        <p role="status" className="mx-auto mt-4 w-fit rounded-lg bg-muted px-4 py-3 text-sm text-foreground">
+          {errorT("templateUnavailable")}
+        </p>
+      ) : null}
       <TemplateMobileThumbnailOverridesProvider value={mobileThumbnailOverrides}>
         <TemplateNameOverridesProvider value={templateNameOverrides}>
           <TemplateRouteOverridesProvider value={templateRouteOverrides}>

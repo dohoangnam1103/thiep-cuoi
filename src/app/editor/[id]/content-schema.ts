@@ -97,6 +97,7 @@ export const contentSchema = z.object({
 export type EditorErrorCode =
   | "invalidData"
   | "invitationNotFound"
+  | "templateUnavailable"
   | "slugMissing"
   | "slugMalformed"
   | "slugTaken"

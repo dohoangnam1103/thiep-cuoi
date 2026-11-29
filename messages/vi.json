@@ -3379,6 +3379,7 @@
     "errors": {
       "invalidData": "Dữ liệu không hợp lệ.",
       "invitationNotFound": "Không tìm thấy thiệp.",
+      "templateUnavailable": "Mẫu thiệp này hiện không khả dụng. Vui lòng chọn mẫu khác.",
       "slugMissing": "Chưa nhập đường dẫn.",
       "slugMalformed": "Chỉ dùng chữ thường, số và dấu gạch ngang.",
       "slugTaken": "Đường dẫn đã được dùng.",

@@ -10,9 +10,11 @@ import { bodyClass, ctaSecondaryClass, panelTitleClass, pillClass } from "@/lib/
 import { createInvitation } from "./actions";
 
 export function NewInvitationButton({
+  selectableTemplateIds,
   templateLabels,
   mobileThumbnailOverrides,
 }: {
+  selectableTemplateIds: readonly string[];
   templateLabels?: Record<string, string>;
   mobileThumbnailOverrides?: Record<string, string>;
 }) {
@@ -52,7 +54,7 @@ export function NewInvitationButton({
             </div>
 
             <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {completedTemplates.map((template) => {
+              {completedTemplates.filter(({ slug }) => selectableTemplateIds.includes(slug)).map((template) => {
                 const mobileThumbnailUrl = mobileThumbnailOverrides?.[template.slug];
                 return (
                   <form

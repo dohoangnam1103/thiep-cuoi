@@ -53,17 +53,19 @@ const COMPACT_SCREEN_QUERY = "(max-width: 767px), (pointer: coarse)";
 type Editor2WorkspaceProps = {
   id: string; initial: Editor2Draft; labels: Record<string, string>; currentSlug: string | null; status: string; isAccount: boolean; resumePublication?: boolean;
   base: ChungDoiDemoContent; samples: Record<string, Editor2Samples>; hideBranding: boolean;
+  selectableTemplateIds: readonly string[];
 };
 
 export function Editor2Workspace(props: Editor2WorkspaceProps) {
   return <Editor2ClientReady><Editor2WorkspaceBody {...props} /></Editor2ClientReady>;
 }
 
-function Editor2WorkspaceBody({ id, initial, labels, currentSlug, status, isAccount, base, samples, hideBranding, resumePublication = false }: Editor2WorkspaceProps) {
+function Editor2WorkspaceBody({ id, initial, labels, currentSlug, status, isAccount, base, samples, hideBranding, selectableTemplateIds, resumePublication = false }: Editor2WorkspaceProps) {
   const router = useRouter();
   const t = useTranslations("editor2");
   const errorT = useTranslations("editor.errors");
   const defaultFields = editor2DefaultFields(key => t(`samples.${key}`));
+  const selectableTemplates = completedTemplates.filter(({ slug }) => selectableTemplateIds.includes(slug));
   const [restored] = useState(() => initializeEditor2Defaults(id, restoreEditor2DraftBasics(id, initial), defaultFields, status === "published"));
   const [history, dispatch] = useReducer(historyReducer, { past: [], present: restored, future: [] });
   const draft = history.present;
@@ -382,9 +384,9 @@ function Editor2WorkspaceBody({ id, initial, labels, currentSlug, status, isAcco
                 }} />
               <button className="e2-button e2-primary">{t("beginEditing")}</button>
             </form>}
-            {activeSection && <fieldset key={activeSection} disabled={busy}><Editor2SectionFields invitationId={id} section={activeSection} draft={draft} onChange={change} labels={labels} samples={samples[draft.fields.templateId]} onUploading={setUploadState} /></fieldset>}
+            {activeSection && <fieldset key={activeSection} disabled={busy}><Editor2SectionFields invitationId={id} section={activeSection} draft={draft} onChange={change} labels={labels} selectableTemplates={selectableTemplates} samples={samples[draft.fields.templateId]} onUploading={setUploadState} /></fieldset>}
             {renderedPanel === "templates" && <div className="e2-template-picker">
-              {completedTemplates.map(template => <button key={template.slug} type="button" className="e2-template-option" aria-pressed={draft.fields.templateId === template.slug} onClick={() => {
+              {selectableTemplates.map(template => <button key={template.slug} type="button" className="e2-template-option" aria-pressed={draft.fields.templateId === template.slug} onClick={() => {
                 change(previous => ({ ...previous, fields: { ...previous.fields, templateId: template.slug } }));
                 setPanel(null);
               }}>

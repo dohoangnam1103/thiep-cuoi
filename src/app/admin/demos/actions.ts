@@ -250,7 +250,7 @@ export async function saveTemplateDisplayOrder(
   return { ok: true };
 }
 
-/** Shows or hides one demo template from the public template listing. */
+/** Controls whether a released template is listed and available for customers to select. */
 export async function saveTemplateVisibility(
   input: unknown,
 ): Promise<TemplateVisibilityState> {
