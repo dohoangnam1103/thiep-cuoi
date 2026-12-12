@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   const bank = request.nextUrl.searchParams.get("bank")?.trim() ?? "";
   const accountNumber = normalizeVietQrAccountNumber(request.nextUrl.searchParams.get("account") ?? "");
   const amountParam = request.nextUrl.searchParams.get("amount")?.trim() ?? "";
-  const addInfo = request.nextUrl.searchParams.get("addInfo")?.trim() || "Mung cuoi";
+  const addInfo = request.nextUrl.searchParams.get("addInfo") ?? undefined;
 
   if (!bank || accountNumber.length < 6) {
     return Response.json({ error: "Thiếu ngân hàng hoặc số tài khoản hợp lệ." }, { status: 400 });

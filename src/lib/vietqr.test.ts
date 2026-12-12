@@ -45,18 +45,18 @@ test("resolves full bank names from the current VietQR bank directory", () => {
   );
 });
 
-test("builds a local VietQR image URL instead of a generic text QR", () => {
+test("builds a local VietQR image URL with an explicit empty memo for gift transfers", () => {
   assert.equal(
     buildVietQrImageUrl({ bank: "Vietcombank", accountNumber: "0123456789", accountName: "NGUYEN VAN A" }),
-    "/api/vietqr?bank=Vietcombank&account=0123456789&name=NGUYEN+VAN+A",
+    "/api/vietqr?bank=Vietcombank&account=0123456789&name=NGUYEN+VAN+A&addInfo=",
   );
 });
 
-test("builds a static EMVCo/NAPAS payload identical to the reference VietQR", () => {
+test("builds a static VietQR payload without an amount or transfer memo", () => {
   assert.equal(normalizeVietQrAccountNumber("0123 456-789"), "0123456789");
   assert.equal(
     buildVietQrPayload({ bankId: "970407", accountNumber: "19037826671019" }),
-    "00020101021138580010A000000727012800069704070114190378266710190208QRIBFTTA53037045802VN62130809Mung cuoi63046926",
+    "00020101021138580010A000000727012800069704070114190378266710190208QRIBFTTA53037045802VN630468DB",
   );
 });
 

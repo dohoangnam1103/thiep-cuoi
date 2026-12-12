@@ -259,7 +259,7 @@ export function ContactFab({
           </svg>
         </a>
         <a
-          href="https://zalo.me/0787313749"
+          href="https://zalo.me/0968029370"
           target="_blank"
           rel="noopener noreferrer"
           aria-label={t("zaloContact")}

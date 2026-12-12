@@ -232,7 +232,8 @@ export function buildVietQrImageUrl({
 
   const params = new URLSearchParams({ bank, account: accountNumber, name: accountName });
   if (amount && amount > 0) params.set("amount", String(Math.trunc(amount)));
-  if (addInfo?.trim()) params.set("addInfo", addInfo.trim());
+  // An explicit empty value bypasses cached gift QR images with the old default memo.
+  params.set("addInfo", addInfo?.trim() ?? "");
   return `/api/vietqr?${params.toString()}`;
 }
 
@@ -270,7 +271,7 @@ export function buildVietQrPayload({
   bankId,
   accountNumber,
   amount,
-  addInfo = "Mung cuoi",
+  addInfo = "",
 }: {
   bankId: string;
   accountNumber: string;
