@@ -37,7 +37,7 @@ export function Logo({ responsive = false }: { responsive?: boolean }) {
     >
       <LogoMark
         eager={responsive}
-        className={responsive ? "h-9 w-auto sm:h-11" : "h-12 w-auto max-w-full"}
+        className={responsive ? "h-7 w-auto min-[375px]:h-9 sm:h-11" : "h-12 w-auto max-w-full"}
       />
     </Link>
   );
@@ -74,6 +74,7 @@ export function SiteHeader({
   }, [onSessionChange]);
 
   const loggedIn = session?.loggedIn ?? initialLoggedIn;
+  const showLogin = session ? !session.email : !initialLoggedIn;
   // Khách mời: đúng 1 thiệp → vào guests của thiệp đó luôn. 0 hoặc nhiều thiệp →
   // vào /dashboard (danh sách thiệp) để user tự chọn.
   const guestsHref =
@@ -109,17 +110,17 @@ export function SiteHeader({
         <button
           type="button"
           onClick={() => setMenuOpen(true)}
-          className="flex size-10 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground lg:hidden"
+          className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground lg:hidden"
           aria-label={t("menu")}
           aria-haspopup="dialog"
           aria-expanded={menuOpen}
         >
           <Menu className="size-6" />
         </button>
-        <div className="absolute left-1/2 -translate-x-1/2 lg:static lg:left-auto lg:translate-x-0">
+        <div className={showLogin ? "shrink-0" : "absolute left-1/2 -translate-x-1/2 lg:static lg:left-auto lg:translate-x-0"}>
           <Logo responsive />
         </div>
-        <nav className={`hidden items-center gap-7 ${bodyClass} font-medium text-muted-foreground lg:flex`}>
+        <nav className={`hidden items-center gap-3 ${bodyClass} font-medium text-muted-foreground lg:flex xl:gap-7`}>
           <Link href="/templates" className={desktopNavClassName(templatesActive)} aria-current={templatesActive ? "page" : undefined}>
             {t("nav.templates")}
           </Link>
@@ -149,6 +150,14 @@ export function SiteHeader({
           </Link>
         </nav>
         <div className="flex items-center gap-2">
+          {showLogin && (
+            <NextLink
+              href="/login"
+              className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full px-2 font-semibold text-foreground transition hover:bg-muted sm:px-3 ${ctaSecondaryClass}`}
+            >
+              {t("login")}
+            </NextLink>
+          )}
           {/* Nút "Tạo ngay": khi hideCreateButton (vd trang Mẫu thiệp) vẫn render
               nhưng GIỮ CHỖ vô hình (invisible + non-interactive) → header đồng vị
               trí mọi trang, nav không bị dồn lệch sang phải. */}
